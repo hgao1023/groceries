@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Category {
+  MEAT_AND_FISH
+  EGGS_AND_DAIRY
+  VEGETABLES
+  FRUIT
+  PANTRY
+  OTHER
+}
+
+enum ItemState {
+  TO_BUY
+  AT_HOME
+  USED
+  TOSSED
+}
+
+enum UseBySource {
+  ESTIMATE
+  PACKAGE
+}
+
+enum ShelfLifeSource {
+  TYPICAL
+  ADJUSTED
+}
+
+model Store {
+  id       Int       @id @default(autoincrement())
+  name     String
+  nameKey  String    @unique
+  products Product[]
+  items    Item[]
+}
+
+model Product {
+  id              Int             @id @default(autoincrement())
+  name            String
+  nameKey         String          @unique
+  category        Category
+  shelfLifeDays   Int?
+  nonPerishable   Boolean         @default(false)
+  shelfLifeSource ShelfLifeSource @default(TYPICAL)
+  usualStoreId    Int?
+  usualStore      Store?          @relation(fields: [usualStoreId], references: [id], onDelete: SetNull)
+  items           Item[]
+
+  @@index([category])
+}
+
+model Item {
+  id          Int          @id @default(autoincrement())
+  productId   Int
+  product     Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+  storeId     Int?
+  store       Store?       @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  state       ItemState    @default(TO_BUY)
+  note        String?
+  boughtOn    DateTime?    @db.Date
+  useBy       DateTime?    @db.Date
+  useBySource UseBySource?
+  resolvedOn  DateTime?    @db.Date
+  createdAt   DateTime     @default(now())
+
+  @@index([productId])
+  @@index([state])
+}

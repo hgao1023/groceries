@@ -1,0 +1,38 @@
+name: groceries
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-groceries}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-example-password}
+      POSTGRES_DB: ${POSTGRES_DB:-groceries}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+      - groceries_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-groceries} -d ${POSTGRES_DB:-groceries}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-groceries}:${POSTGRES_PASSWORD:-example-password}@db:5432/${POSTGRES_DB:-groceries}
+      SHADOW_DATABASE_URL: postgresql://${POSTGRES_USER:-groceries}:${POSTGRES_PASSWORD:-example-password}@db:5432/groceries_shadow
+      TZ: ${TZ:-America/Los_Angeles}
+      NODE_ENV: production
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  groceries_pgdata:
+    name: groceries_pgdata
